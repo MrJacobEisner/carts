@@ -306,8 +306,8 @@ async fn monitor(
     let route = request.extensions().get::<MatchedPath>().cloned();
     let response = next.run(request).await;
     if let Some(route) = route {
-        let status = response.status().as_str();
-        let labels = ["carts", method.as_str(), route.as_str(), status];
+        let status = response.status();
+        let labels = ["carts", method.as_str(), route.as_str(), status.as_str()];
         let elapsed = timestamp.elapsed().as_secs_f64();
         duration.with_label_values(&labels).observe(elapsed);
         legacy_duration.with_label_values(&labels).observe(elapsed);
