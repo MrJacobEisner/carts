@@ -1,36 +1,61 @@
 #!/usr/bin/env bash
+set -euo pipefail
 
-set -ev
+image=${1:-sock-shop-carts:test}
+test_dir=$(cd "$(dirname "$0")" && pwd)
+suffix="$$-$RANDOM"
+network="carts-contract-$suffix"
+mongo="carts-contract-db-$suffix"
+carts="carts-contract-api-$suffix"
 
-SCRIPT_DIR=`dirname "$0"`
-SCRIPT_NAME=`basename "$0"`
-SSH_OPTS=-oStrictHostKeyChecking=no
+cleanup() {
+    docker rm -f "$carts" "$mongo" >/dev/null 2>&1 || true
+    docker network rm "$network" >/dev/null 2>&1 || true
+}
+trap cleanup EXIT
 
-if [[ "$(uname)" == "Darwin" ]]; then
-    DOCKER_CMD=docker
-else
-    DOCKER_CMD="sudo docker"
-fi
+docker network create "$network" >/dev/null
+docker run -d --name "$mongo" --network "$network" --network-alias carts-db mongo:7.0 >/dev/null
+docker run -d --name "$carts" --network "$network" --publish 127.0.0.1::80 "$image" >/dev/null
+endpoint="http://$(docker port "$carts" 80/tcp)"
+export CARTS_TEST_PRODUCT=${CARTS_TEST_PRODUCT:-'{"id":"03fef6ac-1896-4ce8-bd69-b798f85c6e0b","price":99.99}'}
 
-if [[ -z $($DOCKER_CMD images | grep test-container) ]] ; then
-    echo "Building test container"
-    docker build -t test-container $SCRIPT_DIR > /dev/null
-fi
+for attempt in $(seq 1 40); do
+    if curl -fsS --max-time 3 "$endpoint/health" | python3 -c '
+import json, sys
+try:
+    health = json.load(sys.stdin)["health"]
+except (ValueError, KeyError):
+    sys.exit(1)
+sys.exit(not all(check["status"] == "OK" for check in health))
+'; then
+        break
+    fi
+    if [[ "$attempt" == 40 ]]; then
+        docker logs "$carts"
+        exit 1
+    fi
+    sleep 1
+done
 
-echo "Testing $1"
-CODE_DIR=$(cd $SCRIPT_DIR/..; pwd)
-echo "$@"
-$DOCKER_CMD run \
-	    --rm \
-	    --name test \
-	    -v /var/run/docker.sock:/var/run/docker.sock \
-	    -v $CODE_DIR:$CODE_DIR -w $CODE_DIR \
-	    -e COVERALLS_TOKEN=$COVERALLS_TOKEN \
-	    -e TRAVIS_JOB_ID=$TRAVIS_JOB_ID \
-	    -e TRAVIS_BRANCH=$TRAVIS_BRANCH \
-	    -e TRAVIS_PULL_REQUEST=$TRAVIS_PULL_REQUEST \
-	    -e TRAVIS=$TRAVIS \
-	    -e TAG=$TAG \
-	    -e COMMIT=$COMMIT \
-	    test-container \
-	    sh -c "export PYTHONPATH=\$PYTHONPATH:\$PWD/test ; python test/$@"
+docker exec -e CARTS_TEST_PRODUCT "$mongo" mongosh data --quiet --eval '
+const product = JSON.parse(process.env.CARTS_TEST_PRODUCT);
+const item = ObjectId("650000000000000000000001");
+db.item.insertOne({
+    _id: item,
+    _class: "works.weave.socks.cart.entities.Item",
+    itemId: product.id,
+    quantity: NumberInt(3),
+    unitPrice: product.price
+});
+db.cart.insertOne({
+    _id: ObjectId("650000000000000000000002"),
+    _class: "works.weave.socks.cart.entities.Cart",
+    customerId: "legacy",
+    items: [DBRef("item", item)]
+});
+' >/dev/null
+
+python3 "$test_dir/contract.py" "$endpoint"
+docker restart "$carts" >/dev/null
+python3 "$test_dir/contract.py" "$endpoint" --verify-restart
