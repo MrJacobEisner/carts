@@ -9,7 +9,7 @@ mongo="carts-contract-db-$suffix"
 carts="carts-contract-api-$suffix"
 
 cleanup() {
-    docker rm -f "$carts" "$mongo" >/dev/null 2>&1 || true
+    docker rm -f -v "$carts" "$mongo" >/dev/null 2>&1 || true
     docker network rm "$network" >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
