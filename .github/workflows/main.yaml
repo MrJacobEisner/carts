@@ -3,49 +3,63 @@ name: ci
 on:
   push:
     branches:
-    - "*"  # run for branches
+    - "*"
     tags:
-    - "*"  # run for tags
+    - "*"
   pull_request:
     branches:
-    - "*"  # run for branches
-    tags:
-    - "*"  # run for tags
+    - "*"
 
 jobs:
   test:
     runs-on: ubuntu-latest
+    services:
+      mongo:
+        image: mongo:4.4
+        ports:
+        - 27017:27017
     env:
-      GROUP: weaveworksdemos 
-      COMMIT: ${{ github.sha }}
+      CARTS_TEST_MONGO_HOST: localhost
+      CARTS_TEST_MONGO_PORT: "27017"
+    steps:
+    - uses: actions/checkout@v4
+    - uses: dtolnay/rust-toolchain@stable
+      with:
+        components: rustfmt, clippy
+    - uses: Swatinem/rust-cache@v2
+    - name: Format
+      run: cargo fmt --all -- --check
+    - name: Clippy
+      run: cargo clippy --all-targets --locked -- -D warnings
+    - name: Test (unit, routes, MongoDB integration)
+      run: cargo test --locked
+
+  docker:
+    runs-on: ubuntu-latest
+    needs: test
+    env:
+      GROUP: weaveworksdemos
       REPO: carts
     steps:
-    - uses: actions/checkout@v2
-
-
-    - name: Set up JDK 1.8
-      uses: actions/setup-java@v1
-      with:
-        java-version: 1.8
- 
-    #
-    #
-    # Build
-    - name: Build jar files
-      run: ./scripts/build.sh
-
-    #
-    #
-    # Push to dockerhub
+    - uses: actions/checkout@v4
+    - name: Build image
+      run: docker build -t ${GROUP}/${REPO}:${GITHUB_SHA} --build-arg COMMIT=${GITHUB_SHA} .
+    - name: Smoke test under compose security settings
+      run: |
+        docker network create carts-ci
+        docker run -d --name carts-db --network carts-ci mongo:4.4
+        docker run -d --name carts --network carts-ci -p 8080:80 \
+          --cap-drop all --cap-add NET_BIND_SERVICE --read-only --tmpfs /tmp \
+          ${GROUP}/${REPO}:${GITHUB_SHA}
+        for i in $(seq 1 30); do curl -sf localhost:8080/health && break; sleep 1; done
+        curl -sf localhost:8080/health | grep '"carts-db","status":"OK"'
     - name: Push to Docker Hub
-      uses: docker/build-push-action@v1
       if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/master'
-      with:
-        username: ${{ secrets.DOCKER_USER }}
-        password: ${{ secrets.DOCKER_PASS }}
-        repository: ${{ env.GROUP }}/${{ env.REPO }}
-        tag_with_ref: true
-        tag_with_sha: true
-        path: docker/carts
-        dockerfile: docker/carts/Dockerfile
-
+      env:
+        DOCKER_USER: ${{ secrets.DOCKER_USER }}
+        DOCKER_PASS: ${{ secrets.DOCKER_PASS }}
+      run: |
+        echo "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin
+        docker tag ${GROUP}/${REPO}:${GITHUB_SHA} ${GROUP}/${REPO}:latest
+        docker push ${GROUP}/${REPO}:${GITHUB_SHA}
+        docker push ${GROUP}/${REPO}:latest

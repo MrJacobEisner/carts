@@ -1,0 +1,41 @@
+     Running unittests src/lib.rs (target/debug/build/carts/49df2402cfbdf2bf/out/carts-49df2402cfbdf2bf)
+running 14 tests
+test config::tests::args_override_env ... ok
+test config::tests::defaults ... ok
+test config::tests::bad_port ... ok
+test json::tests::floats_like_java ... ok
+test config::tests::env_used ... ok
+test json::tests::compact_and_pretty ... ok
+test metrics::tests::labels ... ok
+test model::tests::ids ... ok
+test model::tests::item_json ... ok
+test model::tests::parse_defaults ... ok
+test model::tests::parse_errors ... ok
+test model::tests::parse_lenient ... ok
+test mongo::tests::cart_dbrefs ... ok
+test mongo::tests::doc_roundtrip ... ok
+test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running unittests src/main.rs (target/debug/build/carts/b116aaa32054e722/out/carts-b116aaa32054e722)
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+     Running tests/mongo.rs (target/debug/build/carts/581491999e01dd38/out/mongo-581491999e01dd38)
+running 2 tests
+test reads_java_written_documents ... ok
+test flow_and_document_layout ... ok
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s
+     Running tests/routes.rs (target/debug/build/carts/502cc35d34ba471c/out/routes-502cc35d34ba471c)
+running 11 tests
+test get_creates_single_cart ... ok
+test dangling_dbref_is_null ... ok
+test hal_endpoints ... ok
+test health_ok_and_db_down ... ok
+test merge_requires_session_id ... ok
+test method_not_allowed_and_not_found ... ok
+test post_defaults_and_java_float_format ... ok
+test post_with_explicit_non_objectid_id ... ok
+test post_errors ... ok
+test full_cart_flow ... ok
+test metrics_exposed ... ok
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+running 0 tests
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

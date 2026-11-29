@@ -1,0 +1,39 @@
+[package]
+name = "carts"
+version = "0.5.0"
+edition = "2021"
+description = "Sock Shop carts service (Rust drop-in replacement for the Java/Spring Boot service)"
+license = "Apache-2.0"
+publish = false
+
+[lib]
+name = "carts"
+path = "src/lib.rs"
+
+[[bin]]
+name = "carts"
+path = "src/main.rs"
+
+[dependencies]
+async-trait = "0.1"
+axum = { version = "0.7", default-features = false, features = ["http1", "tokio", "query", "matched-path", "original-uri"] }
+bson = "2"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+futures = "0.3"
+mongodb = "2.8"
+prometheus = { version = "0.13", features = ["process"] }
+serde_json = "1"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "signal", "sync", "time"] }
+tower = "0.4"
+tower-http = { version = "0.5", features = ["normalize-path"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+
+[dev-dependencies]
+http-body-util = "0.1"
+tower = { version = "0.4", features = ["util"] }
+
+[profile.release]
+lto = "thin"
+codegen-units = 4
+strip = true
