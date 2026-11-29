@@ -259,6 +259,12 @@ pub fn check_ok(reply: &Document) -> Result<()> {
         let msg = first.get_str("errmsg").unwrap_or("unknown write error");
         bail!("mongo write failed: {msg}");
     }
+    if let Ok(wce) = reply.get_document("writeConcernError") {
+        let msg = wce
+            .get_str("errmsg")
+            .unwrap_or("unknown write concern error");
+        bail!("mongo write concern failed: {msg}");
+    }
     Ok(())
 }
 
@@ -279,6 +285,8 @@ mod tests {
         let reply = doc! { "ok": 1, "writeErrors": [ { "index": 0, "errmsg": "dup key" } ] };
         let err = check_ok(&reply).unwrap_err().to_string();
         assert!(err.contains("dup key"), "{err}");
+        let reply = doc! { "ok": 1, "n": 1, "writeConcernError": { "code": 64, "errmsg": "waiting for replication timed out" } };
+        assert!(check_ok(&reply).is_err());
     }
 
     #[test]
