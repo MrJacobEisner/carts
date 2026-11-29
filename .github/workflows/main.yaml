@@ -16,22 +16,38 @@ jobs:
   test:
     runs-on: ubuntu-latest
     env:
-      GROUP: weaveworksdemos 
+      GROUP: weaveworksdemos
       COMMIT: ${{ github.sha }}
       REPO: carts
+      MONGO_TEST_URI: mongodb://127.0.0.1:27017
+    services:
+      carts-db:
+        image: mongo:3.4
+        ports:
+        - 27017:27017
     steps:
-    - uses: actions/checkout@v2
+    - uses: actions/checkout@v4
 
+    # The toolchain version comes from rust-toolchain.toml.
+    - name: Set up Rust
+      run: rustup show active-toolchain || rustup toolchain install
 
-    - name: Set up JDK 1.8
-      uses: actions/setup-java@v1
-      with:
-        java-version: 1.8
- 
     #
     #
-    # Build
-    - name: Build jar files
+    # Lint and test (integration tests run against the mongo:3.4 service)
+    - name: Check formatting
+      run: cargo fmt --all -- --check
+
+    - name: Clippy
+      run: cargo clippy --all-targets --locked -- -D warnings
+
+    - name: Test
+      run: cargo test --locked
+
+    #
+    #
+    # Build the image
+    - name: Build image
       run: ./scripts/build.sh
 
     #
@@ -46,6 +62,5 @@ jobs:
         repository: ${{ env.GROUP }}/${{ env.REPO }}
         tag_with_ref: true
         tag_with_sha: true
-        path: docker/carts
-        dockerfile: docker/carts/Dockerfile
-
+        path: .
+        dockerfile: Dockerfile

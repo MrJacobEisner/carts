@@ -1,8 +1,17 @@
 #!/usr/bin/env bash
+#
+# Builds the carts Docker image as ${GROUP}/carts:${COMMIT}.
+# The Rust build (including `cargo test`-independent compilation) happens
+# inside the multi-stage Dockerfile; no local toolchain is required.
+#
+# Optional:
+#   DOCKER_BUILD_ARGS   extra arguments for `docker build` (e.g. proxy
+#                       settings: "--network host --build-arg HTTPS_PROXY=...
+#                       --secret id=ca,src=/path/ca.crt")
 
 set -ev
 
-export BUILD_VERSION="0.0.2-SNAPSHOT"
+export BUILD_VERSION="0.5.0"
 export BUILD_DATE=`date +%Y-%m-%dT%T%z`
 
 SCRIPT_DIR=$(dirname "$0")
@@ -17,22 +26,18 @@ if [[ -z "$COMMIT" ]] ; then
     exit 1
 fi
 
-if [[ "$(uname)" == "Darwin" ]]; then
+if [[ "$(uname)" == "Darwin" ]] || docker info >/dev/null 2>&1; then
     DOCKER_CMD=docker
 else
     DOCKER_CMD="sudo docker"
 fi
 CODE_DIR=$(cd $SCRIPT_DIR/..; pwd)
 echo $CODE_DIR
-$DOCKER_CMD run --rm -v $HOME/.m2:/root/.m2 -v $CODE_DIR:/usr/src/mymaven -w /usr/src/mymaven maven:3.6-jdk-11 mvn -q -DskipTests package
 
-cp $CODE_DIR/target/*.jar $CODE_DIR/docker/carts
-
-for m in ./docker/*/; do
-    REPO=${GROUP}/$(basename $m)
-    $DOCKER_CMD build \
-      --build-arg BUILD_VERSION=$BUILD_VERSION \
-      --build-arg BUILD_DATE=$BUILD_DATE \
-      --build-arg COMMIT=$COMMIT \
-      -t ${REPO}:${COMMIT} $CODE_DIR/$m;
-done;
+REPO=${GROUP}/carts
+DOCKER_BUILDKIT=1 $DOCKER_CMD build \
+  --build-arg BUILD_VERSION=$BUILD_VERSION \
+  --build-arg BUILD_DATE=$BUILD_DATE \
+  --build-arg COMMIT=$COMMIT \
+  ${DOCKER_BUILD_ARGS} \
+  -t ${REPO}:${COMMIT} $CODE_DIR

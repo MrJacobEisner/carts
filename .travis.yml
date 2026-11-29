@@ -1,16 +1,23 @@
-language: java
+language: rust
+rust:
+  - 1.97.0
 sudo: required
 services:
   - docker
-jdk:
-  - oraclejdk11
 install: true
 
 env:
-  - GROUP=weaveworksdemos COMMIT=$TRAVIS_COMMIT TAG=$TRAVIS_TAG REPO=carts;
+  - GROUP=weaveworksdemos COMMIT=$TRAVIS_COMMIT TAG=$TRAVIS_TAG REPO=carts MONGO_TEST_URI=mongodb://127.0.0.1:27017
+
+before_script:
+  - rustup component add rustfmt clippy
+  - docker run -d --name carts-db -p 27017:27017 mongo:3.4
 
 script:
   - set -e
+  - cargo fmt --all -- --check
+  - cargo clippy --all-targets --locked -- -D warnings
+  - cargo test --locked
   - travis_wait ./scripts/build.sh;
 
 after_success:
