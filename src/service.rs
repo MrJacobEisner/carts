@@ -59,8 +59,22 @@ impl CartService {
 
     /// Returns the customer's cart, creating an empty one if none exists.
     pub async fn get_cart(&self, customer_id: &str) -> CartResult<Cart> {
+        if let Some(cart) = self.find_cart(customer_id).await? {
+            return Ok(cart);
+        }
+        let _guard = self.lock(customer_id).await;
+        self.get_cart_locked(customer_id).await
+    }
+
+    async fn find_cart(&self, customer_id: &str) -> CartResult<Option<Cart>> {
         let carts = self.store.find_carts_by_customer_id(customer_id).await?;
-        match carts.into_iter().next() {
+        Ok(carts.into_iter().next())
+    }
+
+    /// Like [`Self::get_cart`]; the caller must hold the customer's lock, so a cart is never
+    /// created twice for the same customer.
+    async fn get_cart_locked(&self, customer_id: &str) -> CartResult<Cart> {
+        match self.find_cart(customer_id).await? {
             Some(cart) => Ok(cart),
             None => Ok(self.store.save_cart(Cart::new(customer_id)).await?),
         }
@@ -71,19 +85,14 @@ impl CartService {
     }
 
     pub async fn get_item(&self, customer_id: &str, item_id: &str) -> CartResult<Item> {
-        let probe = Item::new(item_id, 1, 0.0);
-        self.find_in_cart(customer_id, &probe).await
-    }
-
-    async fn find_in_cart(&self, customer_id: &str, probe: &Item) -> CartResult<Item> {
         let cart = self.get_cart(customer_id).await?;
-        cart.find(probe).cloned().ok_or(CartError::ItemNotFound)
+        find_in(&cart, &Item::new(item_id, 1, 0.0))
     }
 
     /// Adds an item; if the cart already contains the same `itemId` its quantity is incremented.
     pub async fn add_item(&self, customer_id: &str, item: Item) -> CartResult<Item> {
         let _guard = self.lock(customer_id).await;
-        let mut cart = self.get_cart(customer_id).await?;
+        let mut cart = self.get_cart_locked(customer_id).await?;
         if let Some(found) = cart.find(&item).cloned() {
             let updated = found.with_quantity(found.quantity + 1);
             self.store.save_item(updated.clone()).await?;
@@ -101,7 +110,8 @@ impl CartService {
     /// Sets the quantity of an item already in the cart (other fields are kept).
     pub async fn update_item(&self, customer_id: &str, item: Item) -> CartResult<()> {
         let _guard = self.lock(customer_id).await;
-        let found = self.find_in_cart(customer_id, &item).await?;
+        let cart = self.get_cart_locked(customer_id).await?;
+        let found = find_in(&cart, &item)?;
         self.store
             .save_item(found.with_quantity(item.quantity))
             .await?;
@@ -110,7 +120,7 @@ impl CartService {
 
     pub async fn remove_item(&self, customer_id: &str, item_id: &str) -> CartResult<()> {
         let _guard = self.lock(customer_id).await;
-        let mut cart = self.get_cart(customer_id).await?;
+        let mut cart = self.get_cart_locked(customer_id).await?;
         let found = cart
             .find(&Item::new(item_id, 1, 0.0))
             .cloned()
@@ -143,14 +153,18 @@ impl CartService {
         } else {
             None
         };
-        let session_cart = self.get_cart(session_id).await?;
+        let session_cart = self.get_cart_locked(session_id).await?;
         if !session_cart.items.is_empty() {
-            let mut cart = self.get_cart(customer_id).await?;
+            let mut cart = self.get_cart_locked(customer_id).await?;
             cart.items.extend(session_cart.items.iter().cloned());
             self.store.save_cart(cart).await?;
         }
         self.delete_cart_unlocked(session_id).await
     }
+}
+
+fn find_in(cart: &Cart, probe: &Item) -> CartResult<Item> {
+    cart.find(probe).cloned().ok_or(CartError::ItemNotFound)
 }
 
 #[cfg(test)]
@@ -309,6 +323,30 @@ mod tests {
             t.await.unwrap();
         }
         assert_eq!(svc.get_item("c", "a").await.unwrap().quantity, 20);
+    }
+
+    #[tokio::test]
+    async fn concurrent_first_view_and_add_share_one_cart() {
+        let (store, svc) = service();
+        let svc = Arc::new(svc);
+        let mut tasks = Vec::new();
+        for i in 0..20 {
+            let svc = svc.clone();
+            tasks.push(tokio::spawn(async move {
+                if i % 2 == 0 {
+                    svc.get_cart("new").await.map(|_| ())
+                } else {
+                    svc.add_item("new", Item::new("a", 1, 1.0))
+                        .await
+                        .map(|_| ())
+                }
+            }));
+        }
+        for t in tasks {
+            assert!(t.await.unwrap().is_ok());
+        }
+        assert_eq!(store.cart_count(), 1);
+        assert_eq!(svc.get_item("new", "a").await.unwrap().quantity, 10);
     }
 
     #[tokio::test]
