@@ -9,7 +9,10 @@
     <packaging>jar</packaging>
 
     <name>carts</name>
-    <description>Carts service for microservices-demo application</description>
+    <description>
+        LEGACY Java/Spring Boot carts service — retained for historical reference only.
+        The production implementation is now Rust (see README.md, Cargo.toml, Dockerfile).
+    </description>
 
     <parent>
         <groupId>org.springframework.boot</groupId>
