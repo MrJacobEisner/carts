@@ -58,4 +58,5 @@ db.cart.insertOne({
 
 python3 "$test_dir/contract.py" "$endpoint"
 docker restart "$carts" >/dev/null
+endpoint="http://$(docker port "$carts" 80/tcp)"
 python3 "$test_dir/contract.py" "$endpoint" --verify-restart
