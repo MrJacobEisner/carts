@@ -1,0 +1,181 @@
+### /carts/cmp-c1
+HTTP/1.1 200
+content-type: application/json;charset=UTF-8
+
+{"customerId":"cmp-c1"}
+
+### /carts/cmp-c1/items
+HTTP/1.1 200
+content-type: application/json;charset=UTF-8
+
+[]
+
+### -X POST -H Content-Type: application/json -d {"itemId":"abc","unitPrice":9.99} /carts/cmp-c1/items
+HTTP/1.1 201
+content-type: application/json;charset=UTF-8
+
+{"id":"OID","itemId":"abc","quantity":1,"unitPrice":9.99}
+
+### -X POST -H Content-Type: application/json -d {"itemId":"abc","unitPrice":9.99} /carts/cmp-c1/items
+HTTP/1.1 201
+content-type: application/json;charset=UTF-8
+
+{"id":"OID","itemId":"abc","quantity":2,"unitPrice":9.99}
+
+### -X POST -H Content-Type: application/json -d {"itemId":"def","unitPrice":1.5,"quantity":3,"id":"zzz-cmp"} /carts/cmp-c1/items
+HTTP/1.1 201
+content-type: application/json;charset=UTF-8
+
+{"id":"zzz-cmp","itemId":"def","quantity":3,"unitPrice":1.5}
+
+### -X POST -H Content-Type: application/json -d {"itemId":"big","unitPrice":12345678.9} /carts/cmp-c1/items
+HTTP/1.1 201
+content-type: application/json;charset=UTF-8
+
+{"id":"OID","itemId":"big","quantity":1,"unitPrice":1.2345679E7}
+
+### -X POST -H Content-Type: application/json -d {"unitPrice":1} /carts/cmp-c1/items
+HTTP/1.1 201
+content-type: application/json;charset=UTF-8
+
+{"id":"OID","itemId":"","quantity":1,"unitPrice":1.0}
+
+### -X POST -H Content-Type: application/json -d {"itemId":"x","quantity":"4","unitPrice":"2.5"} /carts/cmp-c1/items
+HTTP/1.1 201
+content-type: application/json;charset=UTF-8
+
+{"id":"OID","itemId":"x","quantity":4,"unitPrice":2.5}
+
+### /carts/cmp-c1/items
+HTTP/1.1 200
+content-type: application/json;charset=UTF-8
+
+[{"id":"OID","itemId":"abc","quantity":2,"unitPrice":9.99},{"id":"zzz-cmp","itemId":"def","quantity":3,"unitPrice":1.5},{"id":"OID","itemId":"big","quantity":1,"unitPrice":1.2345679E7},{"id":"OID","itemId":"","quantity":1,"unitPrice":1.0},{"id":"OID","itemId":"x","quantity":4,"unitPrice":2.5}]
+
+### /carts/cmp-c1/items/abc
+HTTP/1.1 200
+content-type: application/json;charset=UTF-8
+
+{"id":"OID","itemId":"abc","quantity":2,"unitPrice":9.99}
+
+### /carts/cmp-c1/items/nope
+HTTP/1.1 500
+content-type: application/json;charset=UTF-8
+
+{"timestamp":T,"status":500,"error":"Internal Server Error","exception":"java.lang.IllegalArgumentException","message":"Cannot find item in cart","path":"/carts/cmp-c1/items/nope"}
+
+### -X PATCH -H Content-Type: application/json -d {"itemId":"abc","quantity":7} /carts/cmp-c1/items
+HTTP/1.1 202
+
+
+### -X PATCH -H Content-Type: application/json -d {"itemId":"nope","quantity":7} /carts/cmp-c1/items
+HTTP/1.1 500
+content-type: application/json;charset=UTF-8
+
+{"timestamp":T,"status":500,"error":"Internal Server Error","exception":"java.lang.IllegalArgumentException","message":"Cannot find item in cart","path":"/carts/cmp-c1/items"}
+
+### -X DELETE /carts/cmp-c1/items/def
+HTTP/1.1 202
+
+
+### -X DELETE /carts/cmp-c1/items/nope
+HTTP/1.1 500
+content-type: application/json;charset=UTF-8
+
+{"timestamp":T,"status":500,"error":"Internal Server Error","exception":"java.lang.IllegalArgumentException","message":"Cannot find item in cart","path":"/carts/cmp-c1/items/nope"}
+
+### -X POST -H Content-Type: application/json -d {"itemId":"s1","unitPrice":2} /carts/cmp-sess/items
+HTTP/1.1 201
+content-type: application/json;charset=UTF-8
+
+{"id":"OID","itemId":"s1","quantity":1,"unitPrice":2.0}
+
+### /carts/cmp-c1/merge?sessionId=cmp-sess
+HTTP/1.1 202
+
+
+### /carts/cmp-c1/merge
+HTTP/1.1 400
+content-type: application/json;charset=UTF-8
+
+{"timestamp":T,"status":400,"error":"Bad Request","exception":"org.springframework.web.bind.MissingServletRequestParameterException","message":"Required String parameter 'sessionId' is not present","path":"/carts/cmp-c1/merge"}
+
+### /carts/cmp-c1/items
+HTTP/1.1 200
+content-type: application/json;charset=UTF-8
+
+[{"id":"OID","itemId":"abc","quantity":7,"unitPrice":9.99},{"id":"OID","itemId":"big","quantity":1,"unitPrice":1.2345679E7},{"id":"OID","itemId":"","quantity":1,"unitPrice":1.0},{"id":"OID","itemId":"x","quantity":4,"unitPrice":2.5},{"id":"OID","itemId":"s1","quantity":1,"unitPrice":2.0}]
+
+### /carts/cmp-sess/items
+HTTP/1.1 200
+content-type: application/json;charset=UTF-8
+
+[]
+
+### -X POST -d x /carts/cmp-c1/items
+HTTP/1.1 415
+content-type: application/json;charset=UTF-8
+
+{"timestamp":T,"status":415,"error":"Unsupported Media Type","exception":"org.springframework.web.HttpMediaTypeNotSupportedException","message":"Content type 'application/x-www-form-urlencoded' not supported","path":"/carts/cmp-c1/items"}
+
+### -X POST -H Content-Type: application/json -d {"itemId":null} /carts/cmp-c1/items
+HTTP/1.1 500
+content-type: application/json;charset=UTF-8
+
+{"timestamp":T,"status":500,"error":"Internal Server Error","exception":"javax.validation.ConstraintViolationException","message":"No message available","path":"/carts/cmp-c1/items"}
+
+### -X PUT /carts/cmp-c1
+HTTP/1.1 405
+allow: GET, DELETE
+content-type: application/json;charset=UTF-8
+
+{"timestamp":T,"status":405,"error":"Method Not Allowed","exception":"org.springframework.web.HttpRequestMethodNotSupportedException","message":"Request method 'PUT' not supported","path":"/carts/cmp-c1"}
+
+### -X DELETE /carts/cmp-c2
+HTTP/1.1 202
+
+
+### -X DELETE /carts/cmp-c1
+HTTP/1.1 202
+
+
+### /carts/cmp-c1/items
+HTTP/1.1 200
+content-type: application/json;charset=UTF-8
+
+[]
+
+### /carts/cmp-c1/
+HTTP/1.1 200
+content-type: application/json;charset=UTF-8
+
+{"customerId":"cmp-c1"}
+
+### /health
+HTTP/1.1 200
+content-type: application/json;charset=UTF-8
+
+{"health":[{"service":"carts","status":"OK","date":D},{"service":"carts-db","status":"OK","date":D}]}
+
+### /nothing
+HTTP/1.1 404
+content-type: application/hal+json;charset=UTF-8
+
+{"timestamp":T,"status":404,"error":"Not Found","message":"No message available","path":"/nothing"}
+
+### /
+HTTP/1.1 200
+content-type: application/hal+json;charset=UTF-8
+
+{
+  "_links" : {
+    "items" : {
+      "href" : "http://HOST/items{?page,size,sort}",
+      "templated" : true
+    },
+    "profile" : {
+      "href" : "http://HOST/profile"
+    }
+  }
+}
+

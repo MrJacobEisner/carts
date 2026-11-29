@@ -1,0 +1,28 @@
+j2r writer=[{"id":"6b0b8940c7c7a60008c8a154","itemId":"03fef6ac-1896-4ce8-bd69-b798f85c6e0b","quantity":2,"unitPrice":99.99},{"id":"custom-j2r","itemId":"zzz","quantity":1,"unitPrice":1.0}]
+j2r reader=[{"id":"6b0b8940c7c7a60008c8a154","itemId":"03fef6ac-1896-4ce8-bd69-b798f85c6e0b","quantity":2,"unitPrice":99.99},{"id":"custom-j2r","itemId":"zzz","quantity":1,"unitPrice":1.0}]
+j2r MATCH
+patch-by-reader 202
+delete-by-reader 202
+after (writer view): [{"id":"custom-j2r","itemId":"zzz","quantity":5,"unitPrice":1.0}]
+r2j writer=[{"id":"6b0b8940d33815551afb2c8f","itemId":"03fef6ac-1896-4ce8-bd69-b798f85c6e0b","quantity":2,"unitPrice":99.99},{"id":"custom-r2j","itemId":"zzz","quantity":1,"unitPrice":1.0}]
+r2j reader=[{"id":"6b0b8940d33815551afb2c8f","itemId":"03fef6ac-1896-4ce8-bd69-b798f85c6e0b","quantity":2,"unitPrice":99.99},{"id":"custom-r2j","itemId":"zzz","quantity":1,"unitPrice":1.0}]
+r2j MATCH
+patch-by-reader 202
+delete-by-reader 202
+after (writer view): [{"id":"custom-r2j","itemId":"zzz","quantity":5,"unitPrice":1.0}]
+{
+	"_id" : ObjectId("6b0b8940c7c7a60008c8a153"),
+	"_class" : "works.weave.socks.cart.entities.Cart",
+	"customerId" : "j2r",
+	"items" : [
+		DBRef("item", "custom-j2r")
+	]
+}
+{
+	"_id" : ObjectId("6b0b8940d33815551afb2c8e"),
+	"_class" : "works.weave.socks.cart.entities.Cart",
+	"customerId" : "r2j",
+	"items" : [
+		DBRef("item", "custom-r2j")
+	]
+}
