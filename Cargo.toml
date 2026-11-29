@@ -1,0 +1,19 @@
+[package]
+name = "sock-shop-carts"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.91"
+
+[[bin]]
+name = "carts"
+path = "rust/main.rs"
+
+[dependencies]
+axum = "0.8"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+futures-util = "0.3"
+mongodb = "2.8"
+prometheus = "0.14"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["macros", "net", "rt-multi-thread", "signal", "sync"] }

@@ -1,41 +1,28 @@
-[![Build Status](https://travis-ci.org/microservices-demo/carts.svg?branch=master)](https://travis-ci.org/microservices-demo/carts) [![Coverage Status](https://coveralls.io/repos/github/microservices-demo/carts/badge.svg?branch=master)](https://coveralls.io/github/microservices-demo/carts?branch=master)
-[![](https://images.microbadger.com/badges/image/weaveworksdemos/cart.svg)](http://microbadger.com/images/weaveworksdemos/cart "Get your own image badge on microbadger.com")
+# Sock Shop carts
 
-# DEPRECATED: cart
-A microservices-demo service that provides shopping carts for users.
+The Rust service keeps shopper carts in MongoDB and serves the Sock Shop frontend and orders service. The shopping API includes cart creation and deletion, item creation and quantity updates, and guest cart merging.
 
-This build is built, tested and released by travis.
+## Build and run
 
-# API Spec
+```sh
+docker build -t sock-shop-carts:test .
+docker network create sock-shop
+docker run -d --network sock-shop --name carts-db mongo:7.0
+docker run --rm --network sock-shop -p 8081:80 sock-shop-carts:test
+```
 
-Checkout the API Spec [here](http://microservices-demo.github.io/api/index?url=https://raw.githubusercontent.com/microservices-demo/carts/master/api-spec/cart.json)
+`PORT` (or `--port=...`) controls the listener. The container defaults to port 80 and `cargo run` defaults to 8081. `MONGODB_URI` defaults to `mongodb://carts-db:27017/data`; `DB` or `db` can override the default host.
 
-# Build
+For an existing deployment, restore a logical backup of the legacy `data` database onto the supported MongoDB version before switching the carts image. The service still uses the `cart` and `item` collections with their original ObjectIds and DBRefs. The integration test runs on MongoDB 7.0. Run a single carts replica with standalone MongoDB so each cart's multi-document mutations serialize within the service.
 
-## Java
+## Verify
 
-`mvn -DskipTests package`
+```sh
+./test/test.sh sock-shop-carts:test
+curl http://localhost:8081/health
+curl http://localhost:8081/metrics
+```
 
-## Docker
+The test uses the Sock Shop catalogue's Holy product and Java-compatible MongoDB records. It checks the shopping API, replays a merge, exercises concurrent requests to the same cart, and verifies that data survives a service restart. Set `CARTS_TEST_PRODUCT` to a catalogue JSON object with `id` and `price` to use a different product.
 
-`GROUP=weaveworksdemos COMMIT=test ./scripts/build.sh`
-
-# Test
-
-`./test/test.sh < python testing file >`. For example: `./test/test.sh unit.py`
-
-# Run
-
-`mvn spring-boot:run`
-
-# Check
-
-`curl http://localhost:8081/health`
-
-# Use
-
-`curl http://localhost:8081`
-
-# Push
-
-`GROUP=weaveworksdemos COMMIT=test ./scripts/push.sh`
+The [shopping API specification](api-spec/carts.json) lists the core cart mutations. The service reports its own status and MongoDB connectivity at `/health`. The Prometheus scrape endpoint is `/metrics`.

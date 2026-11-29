@@ -1,6 +1,15 @@
-FROM java:openjdk-8-alpine
+FROM rust:1.91-bookworm AS build
+WORKDIR /build
+COPY Cargo.toml Cargo.lock ./
+COPY rust ./rust
+RUN cargo build --locked --release
 
-WORKDIR /usr/src/app
-COPY ./target/*.jar ./app.jar
-
-ENTRYPOINT ["java","-Djava.security.egd=file:/dev/urandom","-jar","./app.jar", "--port=80"]
+FROM debian:bookworm-slim
+RUN apt-get update \
+    && apt-get install --yes --no-install-recommends ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=build /build/target/release/carts /usr/local/bin/carts
+ENV PORT=80
+EXPOSE 80
+USER 65532:65532
+ENTRYPOINT ["/usr/local/bin/carts"]
