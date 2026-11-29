@@ -1,0 +1,33 @@
+[package]
+name = "carts"
+version = "0.5.0"
+edition = "2024"
+rust-version = "1.97"
+description = "Sock Shop carts service: shopping carts for users (Rust port of the Java/Spring Boot service)"
+license = "Apache-2.0"
+repository = "https://github.com/microservices-demo/carts"
+publish = false
+
+[dependencies]
+async-trait = "0.1.92"
+axum = "0.8"
+bson = "2"
+chrono = "0.4.45"
+prometheus = { version = "0.14.0", features = ["process"] }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+thiserror = "2.0.21"
+tokio = { version = "1.54.1", features = ["full"] }
+tower = "0.5.3"
+tower-http = { version = "0.7.1", features = ["normalize-path"] }
+tracing = "0.1.44"
+tracing-subscriber = { version = "0.3.23", features = ["env-filter"] }
+
+[dev-dependencies]
+http-body-util = "0.1.5"
+tower = { version = "0.5.3", features = ["util"] }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
