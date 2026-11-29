@@ -38,15 +38,23 @@ impl CartService {
     }
 
     /// The customer's cart, created (and persisted) if it does not exist.
+    ///
+    /// A concurrent `DELETE` for the same customer can remove the cart
+    /// between our insert and the re-read (seen under load when several
+    /// sessions share one customer), so the find-or-create is retried a few
+    /// times before giving up.
     pub async fn cart(&self, customer_id: &str) -> ServiceResult<CartRecord> {
-        if let Some(c) = self.repo.find_cart(customer_id).await? {
-            return Ok(c);
+        const ATTEMPTS: usize = 3;
+        for _ in 0..ATTEMPTS {
+            if let Some(c) = self.repo.find_cart(customer_id).await? {
+                return Ok(c);
+            }
+            self.repo.insert_cart(customer_id).await?;
+            if let Some(c) = self.repo.find_cart(customer_id).await? {
+                return Ok(c);
+            }
         }
-        self.repo.insert_cart(customer_id).await?;
-        self.repo
-            .find_cart(customer_id)
-            .await?
-            .ok_or_else(|| MongoError::Protocol("cart vanished after insert".into()).into())
+        Err(MongoError::Protocol("cart vanished after insert".into()).into())
     }
 
     /// Deletes the customer's cart (the referenced item documents are left
