@@ -738,15 +738,23 @@ async fn put_item_resource(
     };
     item.id = Some(id);
     match store.save_item(item).await {
-        Ok(saved) => update_response(
-            &headers,
-            if existed {
+        Ok(saved) => {
+            let status = if existed {
                 StatusCode::OK
             } else {
                 StatusCode::CREATED
-            },
-            &saved,
-        ),
+            };
+            let mut res = update_response(&headers, status, &saved);
+            let location = format!(
+                "{}/items/{}",
+                base_url(&headers),
+                saved.id.as_deref().unwrap_or_default()
+            );
+            if let Ok(v) = HeaderValue::from_str(&location) {
+                res.headers_mut().insert(header::LOCATION, v);
+            }
+            res
+        }
         Err(e) => store_error(e, uri.path()),
     }
 }

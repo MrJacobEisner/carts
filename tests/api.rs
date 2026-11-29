@@ -489,6 +489,18 @@ async fn spring_data_rest_items_resource() {
     );
 
     let path = location.trim_start_matches("http://carts");
+    let r = t
+        .with_json(
+            "PUT",
+            "/items/6b0b731e237dfa0006a4aaaa",
+            json!({"itemId": "put", "quantity": 1}),
+        )
+        .await;
+    assert_eq!(r.status, StatusCode::CREATED);
+    assert_eq!(
+        r.headers.get(header::LOCATION).unwrap(),
+        "http://carts/items/6b0b731e237dfa0006a4aaaa"
+    );
     assert_eq!(t.get(path).await.json()["quantity"], 2);
     let r = t.with_json("PATCH", path, json!({"quantity": 9})).await;
     assert_eq!(r.status, StatusCode::NO_CONTENT);
