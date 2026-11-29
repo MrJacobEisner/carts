@@ -3,49 +3,49 @@ name: ci
 on:
   push:
     branches:
-    - "*"  # run for branches
+    - "*"
     tags:
-    - "*"  # run for tags
+    - "*"
   pull_request:
     branches:
-    - "*"  # run for branches
+    - "*"
     tags:
-    - "*"  # run for tags
+    - "*"
 
 jobs:
   test:
     runs-on: ubuntu-latest
+    services:
+      mongo:
+        image: mongo:4.4
+        ports:
+          - 27017:27017
     env:
-      GROUP: weaveworksdemos 
+      GROUP: weaveworksdemos
       COMMIT: ${{ github.sha }}
       REPO: carts
+      MONGODB_URI: mongodb://127.0.0.1:27017/data
     steps:
-    - uses: actions/checkout@v2
+    - uses: actions/checkout@v4
 
+    - name: Install Rust
+      uses: dtolnay/rust-toolchain@stable
 
-    - name: Set up JDK 1.8
-      uses: actions/setup-java@v1
-      with:
-        java-version: 1.8
- 
-    #
-    #
-    # Build
-    - name: Build jar files
+    - name: Cargo test
+      run: cargo test
+
+    - name: Build Docker image
       run: ./scripts/build.sh
 
-    #
-    #
-    # Push to dockerhub
     - name: Push to Docker Hub
-      uses: docker/build-push-action@v1
+      uses: docker/build-push-action@v5
       if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/master'
       with:
         username: ${{ secrets.DOCKER_USER }}
         password: ${{ secrets.DOCKER_PASS }}
         repository: ${{ env.GROUP }}/${{ env.REPO }}
-        tag_with_ref: true
-        tag_with_sha: true
-        path: docker/carts
-        dockerfile: docker/carts/Dockerfile
-
+        tags: |
+          ${{ env.GROUP }}/${{ env.REPO }}:latest
+          ${{ env.GROUP }}/${{ env.REPO }}:${{ github.sha }}
+        file: docker/carts/Dockerfile
+        context: .
