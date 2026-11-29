@@ -40,16 +40,23 @@ fn with_default_port(host: &str) -> String {
     }
 }
 
-/// Parses `mongodb://[user:pass@]host[:port][,host2...]/[db][?options]` into (address, database).
+/// Parses `mongodb://host[:port][,host2...]/[db][?options]` into (address, database).
+/// Error messages never echo the URI, which may contain credentials.
 pub fn parse_mongo_uri(uri: &str) -> Result<(String, Option<String>), String> {
     let rest = uri
         .strip_prefix("mongodb://")
-        .ok_or_else(|| format!("unsupported mongo uri '{uri}'"))?;
+        .ok_or("unsupported mongo uri: expected a mongodb:// URI")?;
     let (hosts, path) = rest.split_once('/').unwrap_or((rest, ""));
-    let hosts = hosts.rsplit_once('@').map_or(hosts, |(_, h)| h);
+    if hosts.contains('@') {
+        // The Sock Shop carts-db runs without access control and the bundled client does not
+        // implement SCRAM; refuse to start rather than silently dropping the credentials.
+        return Err(
+            "mongo uri contains credentials, but MongoDB authentication is not supported".into(),
+        );
+    }
     let first = hosts.split(',').next().unwrap_or("").trim();
     if first.is_empty() {
-        return Err(format!("mongo uri '{uri}' has no host"));
+        return Err("mongo uri has no host".into());
     }
     let db = path.split('?').next().unwrap_or("").trim();
     Ok((
@@ -156,6 +163,9 @@ mod tests {
             ("h:27017".into(), None)
         );
         assert!(parse_mongo_uri("http://h").is_err());
+        let err = parse_mongo_uri("mongodb://admin:s3cret@h/data").unwrap_err();
+        assert!(err.contains("authentication is not supported"), "{err}");
+        assert!(!err.contains("s3cret"), "{err}");
         assert!(load(&["--port=abc"], &[]).is_err());
     }
 }
