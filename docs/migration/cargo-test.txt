@@ -1,0 +1,76 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 10.09s
+     Running unittests src/lib.rs (target/debug/build/carts/be198c920d687c3b/out/carts-be198c920d687c3b)
+
+running 15 tests
+test config::tests::defaults_match_java_deployment ... ok
+test config::tests::overrides_and_legacy_names ... ok
+test model::tests::defaults_match_java_entity ... ok
+test model::tests::coercions_match_jackson ... ok
+test model::tests::ids_follow_spring_conversion ... ok
+test model::tests::item_json_shape_and_float_formatting ... ok
+test service::tests::merge_into_self_empties_cart_like_java ... ok
+test service::tests::dangling_references_are_skipped ... ok
+test service::tests::new_item_then_increment ... ok
+test service::tests::null_item_id_is_rejected ... ok
+test wire::tests::decode_failed_query ... ok
+test wire::tests::op_query_layout ... ok
+test wire::tests::op_msg_layout_adds_db ... ok
+test service::tests::missing_cart_is_created_on_read ... ok
+test wire::tests::reply_checks ... ok
+
+test result: ok. 15 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/build/carts/f81f13c9921521f5/out/carts-f81f13c9921521f5)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/api_memory.rs (target/debug/build/carts/bea6550d35dc28ab/out/api_memory-bea6550d35dc28ab)
+
+running 13 tests
+test delete_item_removes_reference_and_document ... ok
+test add_new_item_then_increment ... ok
+test add_item_binding_matches_jackson ... ok
+test delete_cart_is_idempotent ... ok
+test health_reports_both_components ... ok
+test get_single_item ... ok
+test metrics_histogram_uses_route_templates ... ok
+test get_cart_creates_empty_cart ... ok
+test merge_moves_session_items ... ok
+test merge_does_not_deduplicate ... ok
+test patch_sets_quantity_only ... ok
+test unknown_routes_and_methods ... ok
+test request_body_errors ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/api_mongo.rs (target/debug/build/carts/9ce69a59c0f87e1c/out/api_mongo-9ce69a59c0f87e1c)
+
+running 17 tests
+test add_new_item_then_increment ... ok
+test delete_cart_is_idempotent ... ok
+test add_item_binding_matches_jackson ... ok
+test delete_item_removes_reference_and_document ... ok
+test health_reports_both_components ... ok
+test health_reports_unreachable_database ... ok
+test get_cart_creates_empty_cart ... ok
+test find_drains_cursor_batches ... ok
+test get_single_item ... ok
+test merge_moves_session_items ... ok
+test merge_does_not_deduplicate ... ok
+test metrics_histogram_uses_route_templates ... ok
+test unknown_routes_and_methods ... ok
+test patch_sets_quantity_only ... ok
+test request_body_errors ... ok
+test reads_documents_written_by_java ... ok
+test writes_spring_data_layout ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.19s
+
+   Doc-tests carts
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
