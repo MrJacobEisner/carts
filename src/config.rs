@@ -152,7 +152,7 @@ mod tests {
     #[test]
     fn mongo_uri() {
         let cfg = load(
-            &["--spring.data.mongodb.uri=mongodb://u:p@h1:1234,h2/carts?w=1"],
+            &["--spring.data.mongodb.uri=mongodb://h1:1234,h2/carts?w=1"],
             &[],
         )
         .unwrap();
