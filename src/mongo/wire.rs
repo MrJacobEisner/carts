@@ -96,7 +96,11 @@ pub fn decode_reply(op_code: i32, body: &[u8]) -> Result<Document> {
                 if pos + 4 > end {
                     break;
                 }
-                let size = i32::from_le_bytes(body[pos..pos + 4].try_into()?) as usize;
+                let size = i32::from_le_bytes(body[pos..pos + 4].try_into()?);
+                let size = usize::try_from(size).unwrap_or(0);
+                if size < 5 || size > end - pos {
+                    bail!("invalid OP_MSG section length {size}");
+                }
                 if kind == 0 {
                     return Ok(Document::from_reader(&mut &body[pos..pos + size])?);
                 }
@@ -169,6 +173,17 @@ mod tests {
         let mut body = vec![0u8; 20];
         body[16..20].copy_from_slice(&0i32.to_le_bytes());
         assert!(decode_reply(OP_REPLY, &body).is_err());
+    }
+
+    #[test]
+    fn rejects_out_of_bounds_section_length() {
+        for size in [i32::MAX, -1, 3] {
+            let mut body = 0u32.to_le_bytes().to_vec();
+            body.push(0);
+            body.extend_from_slice(&size.to_le_bytes());
+            body.extend_from_slice(&[0u8; 8]);
+            assert!(decode_reply(OP_MSG, &body).is_err());
+        }
     }
 
     #[tokio::test]
