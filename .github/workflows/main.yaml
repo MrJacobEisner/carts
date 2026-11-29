@@ -16,27 +16,38 @@ jobs:
   test:
     runs-on: ubuntu-latest
     env:
-      GROUP: weaveworksdemos 
+      GROUP: weaveworksdemos
       COMMIT: ${{ github.sha }}
       REPO: carts
+    services:
+      mongo:
+        image: mongo:3.4
+        ports:
+        - 27017:27017
     steps:
-    - uses: actions/checkout@v2
+    - uses: actions/checkout@v4
 
-
-    - name: Set up JDK 1.8
-      uses: actions/setup-java@v1
+    - name: Set up Rust
+      uses: dtolnay/rust-toolchain@stable
       with:
-        java-version: 1.8
- 
-    #
-    #
-    # Build
-    - name: Build jar files
+        components: clippy, rustfmt
+
+    - uses: Swatinem/rust-cache@v2
+
+    - name: Format
+      run: cargo fmt --check
+
+    - name: Clippy
+      run: cargo clippy --all-targets -- -D warnings
+
+    - name: Test
+      env:
+        CARTS_TEST_MONGO: localhost:27017
+      run: cargo test
+
+    - name: Build image
       run: ./scripts/build.sh
 
-    #
-    #
-    # Push to dockerhub
     - name: Push to Docker Hub
       uses: docker/build-push-action@v1
       if: startsWith(github.ref, 'refs/tags/v') || github.ref == 'refs/heads/master'
@@ -46,6 +57,5 @@ jobs:
         repository: ${{ env.GROUP }}/${{ env.REPO }}
         tag_with_ref: true
         tag_with_sha: true
-        path: docker/carts
-        dockerfile: docker/carts/Dockerfile
-
+        path: .
+        dockerfile: Dockerfile

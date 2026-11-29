@@ -1,17 +1,15 @@
 import os
 import unittest
-from os.path import expanduser
 
 from util.Docker import Docker
 
 
-class JavaServices(unittest.TestCase):
-    def test_maven(self):
+class RustService(unittest.TestCase):
+    def test_cargo(self):
         script_dir = os.path.dirname(os.path.realpath(__file__))
         code_dir = script_dir + "/.."
-        home = expanduser("~")
-        command = ['docker', 'run', '--rm', '-v', home + '/.m2:/root/.m2', '-v', code_dir + ':/usr/src/mymaven', '-w',
-                   '/usr/src/mymaven', 'maven:3.6-jdk-11', 'mvn', '-q', 'test']
+        command = ['docker', 'run', '--rm', '-v', code_dir + ':/usr/src/carts', '-w', '/usr/src/carts',
+                   'rust:1-alpine', 'sh', '-c', 'apk add --no-cache musl-dev >/dev/null && ' + ' '.join(['cargo', 'test'])]
         print(Docker().execute(command))
 
 

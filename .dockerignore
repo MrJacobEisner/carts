@@ -1,0 +1,6 @@
+target
+.git
+test
+api-spec
+scripts
+*.md
